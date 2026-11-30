@@ -14,6 +14,7 @@ try{
   const errors=[],requests=[];page.on("pageerror",e=>errors.push(String(e)));page.on("request",r=>{if(/^https?:/.test(r.url()))requests.push(r.url())});
   await page.goto(url);
   assert.deepEqual(await statuses(page),expected.recorded);
+  await page.locator("#scenario").selectOption("favorable");assert.deepEqual(await statuses(page),["Terrain preference needed","Terrain preference needed","Terrain preference needed"]);await page.locator("#terrain").selectOption("scramble");
   const answer=await page.locator("#answer").boundingBox();assert.ok(answer&&answer.y+answer.height<844,"first answer visible");
   const labels=await page.locator("select").evaluateAll(items=>items.map(x=>Boolean(x.labels?.length)));assert.ok(labels.every(Boolean));
   for(const [key,states] of Object.entries(expected)){await page.locator("#scenario").selectOption(key);assert.deepEqual(await statuses(page),states,key);assert.match(await page.locator("#scope").innerText(),key==="recorded"?/not current access/:/FICTIONAL/);}
@@ -25,6 +26,11 @@ try{
   await page.locator("#pace").selectOption("40");assert.deepEqual(await statuses(page),expected.favorable);
   await page.locator("#dwell").selectOption("60");assert.deepEqual(await statuses(page),["Visit time too short","Visit time too short","Planning candidate"]);
   await page.locator("#dwell").selectOption("20");assert.deepEqual(await statuses(page),expected.favorable);
+  await page.locator("#terrain").selectOption("rough");assert.deepEqual(await statuses(page),["Visit time too short","Planning candidate","Terrain not matched"]);
+  await page.locator("#terrain").selectOption("firm");assert.deepEqual(await statuses(page),["Terrain not matched","Terrain not matched","Terrain not matched"]);
+  await page.locator("#terrain").selectOption("scramble");assert.deepEqual(await statuses(page),expected.favorable);
+  await page.locator("#allowance").selectOption("60");assert.deepEqual(await statuses(page),["Visit time too short","Visit time too short","Visit time too short"]);
+  await page.locator("#allowance").selectOption("10");assert.deepEqual(await statuses(page),expected.favorable);
   await page.locator("#scenario").focus();await page.keyboard.press("Home");await page.keyboard.press("Enter");assert.deepEqual(await statuses(page),expected.recorded);
   await page.locator("#scenario").selectOption("favorable");assert.deepEqual(await statuses(page),expected.favorable);
   await page.locator("#tides summary").first().focus();await page.keyboard.press("Enter");assert.equal(await page.locator("#tides details").first().getAttribute("open"),"");
@@ -32,7 +38,7 @@ try{
   assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
   await page.screenshot({path:path.join(out,width+"-favorable.png"),fullPage:true});
   await page.locator("#scenario").selectOption("disruption");await page.screenshot({path:path.join(out,width+"-disruption.png"),fullPage:true});
-  console.log("PASS "+width+"px: 5 scenarios, budget/pace/dwell A-B-A, keyboard, first answer, labels, no overflow, offline, zero page errors or external requests");
+  console.log("PASS "+width+"px: 5 scenarios, budget/pace/dwell/terrain/allowance A-B-A, keyboard, first answer, labels, no overflow, offline, zero page errors or external requests");
   await page.close();
  }
  const page=await browser.newPage({javaScriptEnabled:false,offline:true,viewport:{width:390,height:844}});

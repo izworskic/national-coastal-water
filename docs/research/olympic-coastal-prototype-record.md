@@ -13,3 +13,6 @@ Recorded: dated closure dominates, unknown sites withhold. Favorable fictional: 
 
 ## Evidence
 Research sample and source links in olympic-coastal-access-20261129.md. NPS recommends arrival at Hole-in-the-Wall at least 30 minutes before low tide. Applying the same allowance to the other two sites is a prototype assumption, not an agency rule for those sites; pace estimates are user inputs, not published durations. Recorded station references are deliberately not accepted as verified site fit. Fictional scenario values are clearly separate from NOAA samples. No precise return time or access guarantee.
+
+## Terrain and source extension (2026-11-30)
+No default terrain preference. Three shoreline routes; NPS Beach 4 overlook informational only, not a fourth recommendation. Conservative Rialto floor 60 minutes each direction uses published approach reference as a research assumption; Second Beach 0.72 mi from trail table; Beach 4 0.2 mi from day hiking table. Extra time user-selected, not calibrated. Separate road, parking, trail, marine and shoreline coverage over full assumed visit required in fixtures. All positive states fictional. Prior CI/review superseded. See terrain/source contract.

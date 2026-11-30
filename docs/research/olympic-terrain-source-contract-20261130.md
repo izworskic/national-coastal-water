@@ -1,0 +1,18 @@
+# Olympic terrain and access/marine contract, 2026-11-30
+
+Research only. No production adapter or route. Terrain preferences are choices, not predictions of personal capability. NPS says coastal beach access varies and no accessible route to its coastal beaches is established.
+
+## Authority ledger
+- Rialto: https://www.nps.gov/olym/planyourvisit/rialto-beach.htm and https://www.nps.gov/olym/planyourvisit/tidepool-activities.htm beach tread, 1.5 mi, roughly one-hour approach. https://home.nps.gov/olym/planyourvisit/current-road-conditions.htm Mora Road closed effective Nov 24, page Nov 29. NPS Nov 27 alert corroborates. Access withheld, no inferred bypass.
+- Second Beach: https://home.nps.gov/olym/planyourvisit/second-beach-trail.htm updated Nov 24, 0.7 mi, 80 ft gain and 100 ft loss on approach, unstable logs cautioned. https://www.nps.gov/olym/planyourvisit/wilderness-trail-conditions.htm lists 0.72 mi and no recent reports (June 15). Use longer distance; do not equate easy rating to accessible route. https://quileutetribe.com/ confirms parking program May 1. NPS reports $10 daily fee; actual parking availability unverified.
+- Beach 4: https://www.nps.gov/olym/planyourvisit/physical-mobility-accessibility.htm lists 220 ft overlook, 815 ft beach, gravel; beach barriers steps, steep terrain, bridge, hands-and-feet scramble. https://www.nps.gov/olym/planyourvisit/day-hiking-at-olympic.htm gives rounded 0.2 mi. Keep longer planning assumption. Overlook is informational, not a verified open or accessible alternative.
+
+## Marine evidence
+https://www.weather.gov/marine/sewmz defines PZZ150 Cape Flattery to James Island and PZZ153 James Island to Point Grenville, 0-10 NM offshore. Candidate references, not beach-specific hazard polygons. Boundary near James Island must be checked. Shoreline hazard coverage requires separate land/point, tsunami and local notices. Earlier Beach 4 land point WAZ330 does not establish marine coverage. NOAA prediction samples are reference context only.
+
+Nov 30 direct JSON samples https://api.weather.gov/alerts/active?zone=PZZ150 and https://api.weather.gov/alerts/active?zone=PZZ153 both returned Small Craft Advisory, onset 01:24 PST Nov 30, ends 10:00 PST Dec 1, expires 09:30 PST Nov 30. Expiry triggers refresh before current claim. Marine advisory does not establish beach closure or safety. https://forecast.weather.gov/MapClick.php?zoneid=PZZ150 showed issue Nov 28 and PZZ153 page Nov 26; not synchronized current forecasts. Zone forecast API payload clipped in research retrieval; full period schema not verified. Precise zone/station fit, current shoreline coverage, sustained retrieval and current access on two sites NOT VERIFIED.
+
+## Contract
+Separate road, parking, trail states and date scope; station fit; marine and shoreline coverage, zone fit, issue date and validity across the whole assumed visit; closure and warning precedence. Synthetic day/minute fixtures only; real adapter needs offset-aware timestamp and DST, expiry/effective distinction, coverage geography and freshness contract. Missing or conflicting source data withholds positive results. No real itinerary.
+ 
+Terrain: firm/avoid uneven ground or steps excludes all three shoreline routes; rough/no scramble excludes Beach 4; include scramble only allows further evidence/time evaluation. No personal suitability or accessibility certification. Extra 10-60 minutes is a what-if allowance, not verified duration. No default terrain selection. No new production requests, dependencies, routes or spend. Research EXPERIMENT, not production approval. Human task comparison, complete source validation, screenshot inspection and independent review outstanding.
