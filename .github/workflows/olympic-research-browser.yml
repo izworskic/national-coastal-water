@@ -1,0 +1,31 @@
+name: Olympic research browser acceptance
+on:
+  pull_request:
+    paths:
+      - "docs/research/olympic-coastal-prototype.html"
+      - "scripts/olympic-research-browser.mjs"
+      - ".github/workflows/olympic-research-browser.yml"
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ephemeral browser verifier
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Replay offline research prototype
+        run: node scripts/olympic-research-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: olympic-research-browser-evidence
+          path: artifacts/olympic-research/*.png
+          if-no-files-found: warn
+          retention-days: 14
