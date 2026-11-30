@@ -1,0 +1,33 @@
+name: Olympic live-source research acceptance
+on:
+  pull_request:
+    paths:
+      - "docs/research/olympic-evidence*.cjs"
+      - ".github/workflows/olympic-live-research.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: olympic-live-research
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Collect bounded official source evidence
+        run: |
+          mkdir -p artifacts/olympic-live
+          node docs/research/olympic-evidence-probe.cjs --fetch > artifacts/olympic-live/report.json
+          node -e 'const r=require("./artifacts/olympic-live/report.json"); if(r.report.mode!=="research_only"||r.report.recommendation!==null||!Object.values(r.report.sites).every(s=>s.decision==="withheld"))throw Error("Unsafe research output"); console.log(JSON.stringify({retrievalErrors:r.retrievalErrors,access:r.report.access,marine:Object.fromEntries(Object.entries(r.report.marine).map(([k,v])=>[k,{state:v.state,updated:v.updated,reason:v.reason}])),alerts:r.report.alerts,stations:r.report.stations,predictions:Object.fromEntries(Object.entries(r.report.predictions).map(([k,v])=>[k,{state:v.state,date:v.date,count:v.events?.length,reason:v.reason}]))},null,2));'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: olympic-live-research-evidence
+          path: artifacts/olympic-live/report.json
+          if-no-files-found: error
+          retention-days: 14
