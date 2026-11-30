@@ -4,6 +4,11 @@ const DAY=86400000,HOUR=3600000;
 const LINKS=Object.freeze({
  road:"https://home.nps.gov/olym/planyourvisit/current-road-conditions.htm",
  trail:"https://www.nps.gov/olym/planyourvisit/wilderness-trail-conditions.htm",
+ conditions:"https://www.nps.gov/olym/planyourvisit/conditions.htm",
+ conditionsMetric:"https://www.nps.gov/olym/planyourvisit/conditions.htm?unit=m",
+ pointRialto:"https://api.weather.gov/points/47.9211,-124.6382",
+ pointSecond:"https://api.weather.gov/points/47.8982,-124.6238",
+ pointKalaloch:"https://api.weather.gov/points/47.6516,-124.3879",
  north:"https://api.weather.gov/alerts/active?zone=PZZ150",
  south:"https://api.weather.gov/alerts/active?zone=PZZ153",
  shore:"https://api.weather.gov/alerts/active?zone=WAZ330",
@@ -86,8 +91,44 @@ function predictionEvidence(payload,id,localDate,checkedAt){
  const selected=events.filter(x=>x.date===localDate);if(!selected.some(x=>x.type==="L")||!selected.some(x=>x.type==="H"))return {state:"unknown",id,reason:"incomplete local day"};
  return {state:"regional_predictions_only",id,date:localDate,checkedAt,events:selected,fitVerified:false};
 }
+
+const POINTS=Object.freeze({
+ rialto:{key:"pointRialto",lat:47.9211,lon:-124.6382,county:"WAC009",source:"https://www.wta.org/go-hiking/hikes/rialto-beach-hole-in-the-wall"},
+ second:{key:"pointSecond",lat:47.8982,lon:-124.6238,county:"WAC009",source:"https://hikingwashington.com/hikes/second-beach/"},
+ kalaloch:{key:"pointKalaloch",lat:47.6516,lon:-124.3879,county:"WAC031",source:"https://www.nps.gov/planyourvisit/event-details.htm?id=8FB12243-AEA2-6812-ECC02DE97C42EFC9"}
+});
+function pointEvidence(payload,id,checkedAt,now){
+ const site=POINTS[id],c=instant(checkedAt),n=instant(now),p=payload?.properties,g=payload?.geometry;
+ const fail=reason=>({state:"unknown",site:id,reason});
+ if(!site||c===null||n===null||c>n||n-c>6*HOUR)return fail("missing or stale point response");
+ if(g?.type!=="Point"||!Array.isArray(g.coordinates)||g.coordinates.length!==2||!g.coordinates.every(Number.isFinite)||Math.abs(g.coordinates[0]-site.lon)>.0002||Math.abs(g.coordinates[1]-site.lat)>.0002)return fail("point response does not match requested trailhead");
+ if(p?.gridId!=="SEW"||p?.timeZone!=="America/Los_Angeles"||p?.forecastZone!=="https://api.weather.gov/zones/forecast/WAZ330"||p?.county!=="https://api.weather.gov/zones/county/"+site.county)return fail("zone or county changed; review required");
+ return {state:"trailhead_zone_verified",site:id,zone:"WAZ330",county:site.county,coordinates:[site.lon,site.lat],coordinateSource:site.source,checkedAt,scope:"trailhead point only, not entire shoreline, surf or tsunami coverage"};
+}
+function conditionsRoad(html,key,checkedAt){
+ const unknown=reason=>({state:"unknown",reason,checkedAt,source:LINKS[key]});
+ if(typeof html!=="string"||instant(checkedAt)===null)return unknown("missing response");
+ const matches=[...html.matchAll(/<strong\b[^>]*>\s*Mora Road\s*<\/strong>([\s\S]*?)(?=<\/p>|<br\s*\/?>)/gi)];
+ if(matches.length!==1)return unknown("missing or ambiguous named road paragraph");
+ const raw=plain(matches[0][1]),m=raw.match(/^is (?:currently )?(open|closed)\b/i);
+ if(!m)return unknown("unrecognized road language");
+ // Conditional or restricted open wording cannot establish access.
+ const state=m[1].toLowerCase()==="closed"?"closed":/^is (?:currently )?open\.?$/i.test(raw)?"open_reported":"unknown";
+ return {state,raw,pageDate:publishedDate(html),checkedAt,source:LINKS[key]};
+}
+function reconcileRoad(road,statements,now){
+ const n=instant(now),today=n===null?null:calendar(pacificDate(n));
+ const recent=v=>{const c=instant(v?.checkedAt);return n!==null&&c!==null&&c<=n&&n-c<=6*HOUR;};
+ const all=[road,...statements],known=all.filter(v=>recent(v)&&["closed","open_reported"].includes(v.state));
+ if(new Set(known.map(v=>v.state)).size>1)return {state:"conflict",reason:"retrieved official road statements disagree, including undated statements; withhold"};
+ const dated=all.length===3&&all.every(v=>recent(v)&&calendar(v.pageDate)!==null&&today!==null&&calendar(v.pageDate)<=today&&today-calendar(v.pageDate)<=DAY);
+ if(!dated||known.length!==3)return {state:"unknown",reason:"previous disagreement cannot be retired without all three fresh dated explicit reports"};
+ return accessEvidence([road],now);
+}
+
 function researchReport(input,now){
  const checkedAt=input.checkedAt,at=k=>input.retrievedAt?.[k]??(input.retrievedAt?null:checkedAt),road=npsTable(input.road,"road","Mora Road",at("road")),trail=npsTable(input.trail,"trail","Second Beach",at("trail"));
- return {mode:"research_only",checkedAt,now,retrievedAt:input.retrievedAt??null,access:{road,trail,roadGate:accessEvidence([road],now,{knownConflict:true}),trailGate:accessEvidence([trail],now)},marine:{north:forecastContext(input.northForecast,"PZZ150",at("northForecast"),now),south:forecastContext(input.southForecast,"PZZ153",at("southForecast"),now)},alerts:Object.fromEntries([["north","PZZ150"],["south","PZZ153"],["shore","WAZ330"]].map(([k,z])=>[k,alertEvidence(input[k],z,at(k),now,now,input.visitEnd)])),stations:{laPush:stationEvidence(input.stationLaPush,"9442396"),destruction:stationEvidence(input.stationDestruction,"TWC0965")},predictions:{laPush:predictionEvidence(input.tideLaPush,"9442396",input.localDate,at("tideLaPush")),destruction:predictionEvidence(input.tideDestruction,"TWC0965",input.localDate,at("tideDestruction"))},sites:Object.fromEntries(Object.entries(SITES).map(([k,v])=>[k,{...v,decision:"withheld",reason:"current parking, trail, shoreline hazard coverage and site tide fit are not fully verified"}])),recommendation:null};
+ const statements=["conditions","conditionsMetric"].map(k=>conditionsRoad(input[k],k,at(k)));const geography=Object.fromEntries(Object.entries(POINTS).map(([id,p])=>[id,pointEvidence(input[p.key],id,at(p.key),now)]));
+ return {mode:"research_only",checkedAt,now,geography,regionalTidePolicy:{station:"TWC0965",scope:"NPS regional planning reference only; no beach-level heights or safe passage",source:"https://www.nps.gov/olym/planyourvisit/tidepool-activities.htm"},retrievedAt:input.retrievedAt??null,access:{road,trail,statements,roadGate:reconcileRoad(road,statements,now),trailGate:accessEvidence([trail],now)},marine:{north:forecastContext(input.northForecast,"PZZ150",at("northForecast"),now),south:forecastContext(input.southForecast,"PZZ153",at("southForecast"),now)},alerts:Object.fromEntries([["north","PZZ150"],["south","PZZ153"],["shore","WAZ330"]].map(([k,z])=>[k,alertEvidence(input[k],z,at(k),now,now,input.visitEnd)])),stations:{laPush:stationEvidence(input.stationLaPush,"9442396"),destruction:stationEvidence(input.stationDestruction,"TWC0965")},predictions:{laPush:predictionEvidence(input.tideLaPush,"9442396",input.localDate,at("tideLaPush")),destruction:predictionEvidence(input.tideDestruction,"TWC0965",input.localDate,at("tideDestruction"))},sites:Object.fromEntries(Object.entries(SITES).map(([k,v])=>[k,{...v,decision:"withheld",reason:"current parking, trail, shoreline hazard coverage and site tide fit are not fully verified"}])),recommendation:null};
 }
-module.exports={LINKS,SITES,calendar,instant,pacificDate,npsTable,accessEvidence,alertEvidence,forecastContext,stationEvidence,predictionEvidence,researchReport};
+module.exports={LINKS,SITES,POINTS,pointEvidence,conditionsRoad,reconcileRoad,calendar,instant,pacificDate,npsTable,accessEvidence,alertEvidence,forecastContext,stationEvidence,predictionEvidence,researchReport};
